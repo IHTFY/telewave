@@ -1,4 +1,4 @@
-// @ts-nocheck -- existing strict-lint exception, tracked in #ISSUE
+// @ts-nocheck -- existing strict-lint exception, tracked in #53
 // Run with: node --test
 // Plays real cards through the game scripts in a fake page.
 const assert = require('node:assert/strict');

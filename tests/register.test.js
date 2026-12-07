@@ -1,4 +1,4 @@
-// @ts-nocheck -- existing strict-lint exception, tracked in #ISSUE
+// @ts-nocheck -- existing strict-lint exception, tracked in #53
 // Run with: node --test
 // The page reloads when a new worker takes over, but only for an update: on a first
 // visit the worker claims the page too, and a reload there would throw the game away.

@@ -1,4 +1,4 @@
-// @ts-nocheck -- existing strict-lint exception, tracked in #ISSUE
+// @ts-nocheck -- existing strict-lint exception, tracked in #53
 // Runs the real game scripts in a fake page, for tests that play cards.
 const { readFileSync } = require('node:fs');
 const { join } = require('node:path');

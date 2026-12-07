@@ -121,7 +121,7 @@ export default defineConfig(
 			'sonarjs/code-eval': 'off',
 		},
 	},
-	// Existing JS files with checkJs type errors, tracked in #ISSUE.
+	// Existing JS files with checkJs type errors, tracked in #53.
 	{
 		files: [
 			'scripts/board.js',
@@ -141,7 +141,7 @@ export default defineConfig(
 			],
 		},
 	},
-	// Existing ESLint violators listed by file with only the rules each file breaks, tracked in #ISSUE.
+	// Existing ESLint violators listed by file with only the rules each file breaks, tracked in #53.
 	{
 		files: ['scripts/board.js'],
 		rules: {
