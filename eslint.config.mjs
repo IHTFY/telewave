@@ -36,9 +36,24 @@ export default defineConfig(
 	{
 		files: ['scripts/**/*.js'],
 		languageOptions: {
+			sourceType: 'script',
 			globals: {
 				...globals.browser,
 			},
+		},
+	},
+	{
+		// Classic script defining the global `data` array read by scripts/board.js.
+		files: ['scripts/data.js'],
+		rules: {
+			'@typescript-eslint/no-unused-vars': ['error', { varsIgnorePattern: '^data$' }],
+		},
+	},
+	{
+		// Classic script defining the global `seededRandom` function called by scripts/board.js.
+		files: ['scripts/random.js'],
+		rules: {
+			'@typescript-eslint/no-unused-vars': ['error', { varsIgnorePattern: '^seededRandom$' }],
 		},
 	},
 	{
@@ -54,6 +69,7 @@ export default defineConfig(
 	{
 		files: ['sw.js'],
 		languageOptions: {
+			sourceType: 'script',
 			globals: {
 				...globals.serviceworker,
 			},
@@ -70,6 +86,9 @@ export default defineConfig(
 	{
 		// CommonJS test files use require() as their module syntax (package type is commonjs).
 		files: ['tests/**/*.js'],
+		languageOptions: {
+			sourceType: 'commonjs',
+		},
 		rules: {
 			'@typescript-eslint/no-require-imports': 'off',
 			// A test reads what it just built: `!` on a missing element fails the test on the next line.
@@ -150,17 +169,10 @@ export default defineConfig(
 		},
 	},
 	{
-		files: ['scripts/data.js'],
-		rules: {
-			'@typescript-eslint/no-unused-vars': 'off',
-		},
-	},
-	{
 		files: ['scripts/random.js'],
 		rules: {
 			'@typescript-eslint/no-unsafe-call': 'off',
 			'@typescript-eslint/no-unsafe-member-access': 'off',
-			'@typescript-eslint/no-unused-vars': 'off',
 		},
 	},
 	{
