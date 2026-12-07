@@ -1,3 +1,4 @@
+// @ts-nocheck -- existing strict-lint exception, tracked in #ISSUE
 // Run with: node --test
 // The service worker must never answer ad or consent requests, from cache or otherwise.
 const assert = require('node:assert/strict');

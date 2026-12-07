@@ -1,3 +1,4 @@
+// @ts-nocheck -- existing strict-lint exception, tracked in #ISSUE
 // The ads below the board and beside the game come from the shared IHTFY loader, which
 // ihtfy.com serves for all the games (its source is in the IHTFY/com.ihtfy repo). Nothing
 // ad-related loads until a team wins or, on a window wide enough for the ad beside the

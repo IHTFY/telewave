@@ -1,0 +1,9 @@
+{
+	"$schema": "https://unpkg.com/knip@6/schema.json",
+	"entry": [
+		"scripts/random.js",
+		"scripts/data.js",
+		"scripts/board.js",
+		"sw.js"
+	]
+}
