@@ -1,3 +1,4 @@
+// @ts-nocheck -- existing strict-lint exception, tracked in #53
 // Run with: node --test
 // Players on different devices share a seed word, so the same seed must always give the same numbers.
 const assert = require('node:assert/strict');
