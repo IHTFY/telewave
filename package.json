@@ -2,7 +2,7 @@
 	"name": "frequency",
 	"private": true,
 	"type": "commonjs",
-	"packageManager": "pnpm@12.8.1",
+	"packageManager": "pnpm@12.10.1",
 	"engines": {
 		"node": ">=22.13"
 	},
