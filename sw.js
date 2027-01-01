@@ -64,10 +64,13 @@ self.addEventListener('fetch', event => {
 	// (ihtfy.com/ads/), AdSense, and Google's consent message, including the fonts it loads.
 });
 
+const isAppPage = (req, url) => req.mode === 'navigate' && (url.pathname === '/' || url.pathname === '/index.html');
+
 async function networkFirst(req, url) {
 	const cache = await caches.open(APP);
-	// Shared links carry ?shuffle=...&card=...; they all map to the one cached page.
-	const key = req.mode === 'navigate' ? 'index.html' : req;
+	// Shared links carry ?shuffle=...&card=...; only app page navigations map to the cached index.
+	const isPage = isAppPage(req, url);
+	const key = isPage ? 'index.html' : req;
 	try {
 		const res = await Promise.race([
 			fetch(req, { cache: 'no-cache' }),
@@ -76,7 +79,7 @@ async function networkFirst(req, url) {
 		if (res.ok) cache.put(key, res.clone());
 		return res;
 	} catch (e) {
-		const hit = await cache.match(key, { ignoreSearch: req.mode === 'navigate' });
+		const hit = await cache.match(key, { ignoreSearch: isPage });
 		if (hit) return hit;
 		throw e;
 	}
