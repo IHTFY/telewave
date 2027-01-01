@@ -443,7 +443,10 @@ const playAd = (() => {
 		'cobalt', 'dune', 'echo', 'fern', 'glacier', 'honey', 'indigo', 'jasper', 'kiwi', 'lotus', 'meadow', 'nugget', 'opal',
 		'pickle', 'radish', 'saturn', 'tofu', 'walnut', 'pretzel', 'canyon', 'marble', 'pebble', 'puffin', 'sprout', 'tundra'];
 	const normSeed = v => String(v).trim().toLowerCase().replace(/\s+/g, ' ');
-	const randomSeed = () => SEED_WORDS[Math.floor(Math.random() * SEED_WORDS.length)];
+	const randomSeed = exclude => {
+		const pool = exclude ? SEED_WORDS.filter(word => word !== exclude) : SEED_WORDS;
+		return pool[Math.floor(Math.random() * pool.length)];
+	};
 
 	// Card n of a seed: every card appears once per pass through the deck, then it reshuffles.
 	function deal(seed, n) {
@@ -640,7 +643,7 @@ const playAd = (() => {
 		game.scores = [0, 1];
 		game.turn = 0;
 		round.scored = false;
-		game.seed = randomSeed();
+		game.seed = randomSeed(game.seed);
 		game.card = 1;
 		startRound();
 		flashSeed();
