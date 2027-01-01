@@ -224,8 +224,11 @@ test('a tab hearing a new game that picked the same shuffle word and card starts
 	second.heardSave();
 	assert.equal(second.$('winScreen').hidden, false);
 	const random = Math.random;
-	Math.random = () => 0; // the first shuffle word, apple: the same as the game just played
-	try { first.$('newGame').click(); } finally { Math.random = random; }
+	Math.random = () => 0; // first New game picks banjo, second returns to apple (same word as the won game)
+	try {
+		first.$('newGame').click();
+		first.$('newGame').click();
+	} finally { Math.random = random; }
 	assert.equal(first.saved().seed, 'apple');
 	assert.equal(first.saved().card, 1);
 	second.heardSave();
@@ -354,4 +357,17 @@ test('the play area sits in a main landmark, which holds the page\'s one h1 and 
 	const main = html.slice(html.indexOf('<main'), html.indexOf('</main>'));
 	for (const marker of ['<h1>', 'class="board"', 'id="winScreen"']) assert.ok(main.includes(marker), marker);
 	assert.match(main, /^<main class="wrap">/); // the script and the stylesheet mark the win on this element
+});
+
+test('New game never picks the current seed again', () => {
+	const page = boot({ 'telewave.v2': save([0, 1], { seed: 'apple', card: 3 }) });
+	const originalRandom = Math.random;
+	Math.random = () => 0;
+	try {
+		page.$('newGame').click();
+	} finally {
+		Math.random = originalRandom;
+	}
+	assert.notEqual(page.saved().seed, 'apple');
+	assert.equal(page.saved().card, 1);
 });
