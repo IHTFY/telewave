@@ -320,28 +320,53 @@
 				addEventListener('load', async () => {
 					// On a first visit the new worker claims the page too; only an update should reload it.
 					let controlled = !!navigator.serviceWorker.controller;
+					let updateRequested = false;
+					let reloadPending = false;
+					let reloading = false;
+					const reload = () => {
+						if (reloading) return;
+						reloading = true;
+						location.reload();
+					};
 					const reg = await navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).catch(() => null);
 					if (!reg) return;
 					const banner = document.getElementById('update');
+					const btn = document.getElementById('updateBtn');
+					let waitingWorker = null;
 					const offer = worker => {
+						waitingWorker = worker;
 						banner.hidden = false;
-						document.getElementById('updateBtn').onclick = () => worker.postMessage('SKIP_WAITING');
+						worker.addEventListener('statechange', () => {
+							if (worker.state === 'redundant' && waitingWorker === worker) {
+								waitingWorker = null;
+								updateRequested = false;
+							}
+						});
+					};
+					btn.onclick = () => {
+						if (waitingWorker && waitingWorker.state !== 'redundant') {
+							updateRequested = true;
+							waitingWorker.postMessage('SKIP_WAITING');
+							return;
+						}
+						if (reloadPending) reload();
 					};
 					// A worker is already waiting (found on a previous visit) or one arrives later.
 					if (reg.waiting && navigator.serviceWorker.controller) offer(reg.waiting);
 					reg.addEventListener('updatefound', () => {
 						const w = reg.installing;
-						w.addEventListener('statechange', () => {
+						w?.addEventListener('statechange', () => {
 							if (w.state === 'installed' && navigator.serviceWorker.controller) offer(w);
 						});
 					});
-					// Reload once the new worker takes over an already-controlled page.
-					let reloading = false;
+					// Only reload automatically in the tab that clicked Reload; another tab keeps its
+					// active game and shows the Reload banner until the player chooses to reload.
 					navigator.serviceWorker.addEventListener('controllerchange', () => {
-						if (reloading) return;
 						if (!controlled) { controlled = true; return; }
-						reloading = true;
-						location.reload();
+						if (updateRequested) { reload(); return; }
+						waitingWorker = reg.waiting ?? null;
+						reloadPending = true;
+						banner.hidden = false;
 					});
 					// Long-lived tabs and installed apps: re-check on focus and hourly.
 					const check = () => reg.update().catch(() => {});

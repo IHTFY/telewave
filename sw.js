@@ -58,29 +58,44 @@ self.addEventListener('fetch', event => {
 	const url = new URL(req.url);
 
 	if (url.origin === location.origin) {
-		event.respondWith(networkFirst(req, url));
+		event.respondWith(networkFirst(event, req, url));
 	}
 	// Anything else goes straight to the network, never through a cache: the ad loader
 	// (ihtfy.com/ads/), AdSense, and Google's consent message, including the fonts it loads.
 });
 
-const isAppPage = (req, url) => req.mode === 'navigate' && (url.pathname === '/' || url.pathname === '/index.html');
+const isAppPage = (req, url) => {
+	if (req.mode !== 'navigate') return false;
+	const scopePath = new URL(self.registration?.scope ?? '/', location.origin).pathname;
+	return url.pathname === scopePath || url.pathname === `${scopePath}index.html`;
+};
 
-async function networkFirst(req, url) {
+const storeResponse = (event, cache, key, res) => {
+	if (!res.ok) return;
+	const put = cache.put(key, res.clone()).catch(() => {});
+	if (typeof event.waitUntil === 'function') event.waitUntil(put);
+};
+
+async function networkFirst(event, req, url) {
 	const cache = await caches.open(APP);
 	// Shared links carry ?shuffle=...&card=...; only app page navigations map to the cached index.
 	const isPage = isAppPage(req, url);
 	const key = isPage ? 'index.html' : req;
+	let timer;
 	try {
 		const res = await Promise.race([
 			fetch(req, { cache: 'no-cache' }),
-			new Promise((_, reject) => setTimeout(() => reject(new Error('timeout')), NETWORK_TIMEOUT))
+			new Promise((_, reject) => {
+				timer = setTimeout(() => reject(new Error('timeout')), NETWORK_TIMEOUT);
+			})
 		]);
-		if (res.ok) cache.put(key, res.clone());
+		storeResponse(event, cache, key, res);
 		return res;
 	} catch (e) {
 		const hit = await cache.match(key, { ignoreSearch: isPage });
 		if (hit) return hit;
 		throw e;
+	} finally {
+		clearTimeout(timer);
 	}
 }
