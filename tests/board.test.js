@@ -315,6 +315,38 @@ test('losing focus after Guess leaves the scored card uncovered', () => {
 	assert.match(page.$('shade').attrs.transform, /^rotate\(-180 /);
 });
 
+test('hovering over and leaving Hold to peek does not close a manually dragged cover', () => {
+	const page = boot({ 'telewave.v2': save([0, 1]) });
+	page.pointer('pointerdown', 650, 325, true);
+	page.pointer('pointermove', 600, 200, true);
+	page.pointer('pointermove', 380, 60, true);
+	page.pointer('pointerup', 380, 60, true);
+	assert.match(page.$('shade').attrs.transform, /^rotate\(-90 /);
+
+	page.$('reveal').fire('pointerleave');
+	assert.match(page.$('shade').attrs.transform, /^rotate\(-90 /);
+
+	// Actively pressing Hold to peek still opens and then closes the cover on release.
+	page.$('reveal').fire('pointerdown', { pointerId: 1 });
+	assert.match(page.$('shade').attrs.transform, /^rotate\(-180 /);
+	page.$('reveal').fire('pointerup', { pointerId: 1 });
+	assert.match(page.$('shade').attrs.transform, /^rotate\(0 /);
+});
+
+test('dial arrow keys ignore Alt, Ctrl, and Meta shortcuts without moving the needle or preventing default', () => {
+	const page = boot({ 'telewave.v2': save([0, 1]) });
+	for (const mod of ['altKey', 'ctrlKey', 'metaKey']) {
+		let prevented = false;
+		page.$('dial').fire('keydown', { key: 'ArrowLeft', [mod]: true, preventDefault() { prevented = true; } });
+		assert.equal(prevented, false, mod);
+		assert.equal(page.$('guessdisp').value, '50%', mod);
+	}
+	let prevented = false;
+	page.$('dial').fire('keydown', { key: 'ArrowLeft', preventDefault() { prevented = true; } });
+	assert.equal(prevented, true);
+	assert.equal(page.$('guessdisp').value, '49%');
+});
+
 test('the Shuffle fields opt out of form restoration, so Back cannot restore an old card number', () => {
 	const html = readFileSync(join(__dirname, '../index.html'), 'utf8');
 	for (const id of ['seed', 'cardNo']) assert.match(html, new RegExp(`<input[^>]* id="${id}"[^>]* autocomplete="off"`), id);
