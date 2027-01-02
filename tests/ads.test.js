@@ -24,7 +24,7 @@ function harness({ onLine = true, storage = {}, cookie = '', adWidth = 0, adFree
 	const layout = { adWidth, adLeft: 1500, clientWidth: 1920, resized: () => {} };
 	// Boxes swap themselves out for an empty copy, as winAd.hide() and a new play ad do.
 	const box = id => Object.defineProperties(new FakeElement(id), {
-		offsetWidth: { get: () => (id === 'playAdBox' ? layout.adWidth : 0) },
+		offsetWidth: { get: () => (id === 'playAdBox' && !winScreen.parentElement.classes.has('is-won') ? layout.adWidth : 0) },
 		cloneNode: { value: () => box(id) },
 		getBoundingClientRect: { value: () => ({ top: boxTop }) },
 		replaceWith: { value(fresh) { this.isConnected = false; els[id] = fresh; } }
@@ -48,6 +48,7 @@ function harness({ onLine = true, storage = {}, cookie = '', adWidth = 0, adFree
 		addEventListener: events.addEventListener.bind(events),
 		ResizeObserver: class { constructor(callback) { layout.resized = callback; } observe() { layout.resized(); } },
 		document: {
+			hidden: false,
 			cookie,
 			documentElement: {
 				get clientWidth() { return layout.clientWidth; },
@@ -546,4 +547,53 @@ test('the privacy links end in a slash', () => {
 	const links = html.match(/https:\/\/ihtfy\.com\/privacy[^"]*/g);
 	assert.equal(links.length, 3);
 	assert.deepEqual([...new Set(links)], ['https://ihtfy.com/privacy/']);
+});
+
+test('the ad beside the game steps aside while the results screen shows its own ad', async () => {
+	const winRule = /:root:not\(\.ad-free\)\s+\.wrap\.is-won\s*\+\s*\.play-ad\s*\{\s*display:\s*none;\s*\}/.exec(css);
+	assert.ok(winRule, 'styles.css must hide .play-ad while .wrap.is-won is active');
+	assert.ok(winRule.index > css.indexOf('.play-ad { display: grid'), 'the win-screen hide rule must follow the desktop display rule');
+
+	const h = harness({ adWidth: 160 });
+
+	h.input('pointerdown');
+	await settle();
+	h.added[0].listeners.load();
+	await settle();
+	const railBox = h.els.playAdBox;
+	assert.deepEqual(h.shown.map(([, key]) => key), ['play/1']);
+	assert.ok(h.style.has('--play-ad-right'));
+
+	// Winning hides the rail box, clears its ad, and drops the dialog offset.
+	h.results.show('Team 1 wins, 10 to 4!', 'seed/12');
+	await settle();
+	assert.equal(railBox.isConnected, false);
+	assert.equal(h.style.has('--play-ad-right'), false);
+	assert.deepEqual(h.shown.map(([, key]) => key), ['play/1', 'seed/12']);
+
+	// Returning to the board within a minute restores the offset without requesting a second play ad yet.
+	h.clock.now = 30_000;
+	h.results.hide();
+	await settle();
+	assert.ok(h.style.has('--play-ad-right'));
+	assert.deepEqual(h.shown.map(([, key]) => key), ['play/1', 'seed/12']);
+
+	// Winning again and clicking Play again after a minute requests exactly one new play ad.
+	h.results.show('Team 2 wins, 10 to 4!', 'seed/13');
+	await settle();
+	h.clock.now = 60_000;
+	h.results.hide();
+	h.playAd.newGame();
+	await settle();
+	assert.deepEqual(h.shown.map(([, key]) => key), ['play/1', 'seed/12', 'seed/13', 'play/2']);
+
+	// Closing results in a hidden tab (e.g. another tab started a new game) does not request a play ad.
+	h.results.show('Team 1 wins, 10 to 8!', 'seed/14');
+	await settle();
+	h.clock.now = 120_000;
+	h.context.document.hidden = true;
+	h.results.hide();
+	await settle();
+	assert.ok(h.style.has('--play-ad-right'));
+	assert.deepEqual(h.shown.map(([, key]) => key), ['play/1', 'seed/12', 'seed/13', 'play/2', 'seed/14']);
 });

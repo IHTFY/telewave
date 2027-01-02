@@ -119,6 +119,7 @@ const results = (() => {
 		$('winText').textContent = msg;
 		$('winScreen').hidden = false;
 		$('winScreen').parentElement.classList.add('is-won');
+		playAd.fit();
 		// The player may have scrolled down to the Guess button; the box is placed and sized from the top of the page.
 		window.scrollTo(0, 0);
 		winAd.show(key, fromSave);
@@ -129,6 +130,7 @@ const results = (() => {
 		winAd.hide();
 		$('winScreen').hidden = true;
 		$('winScreen').parentElement.classList.remove('is-won');
+		playAd.fit(true);
 	}
 
 	return { show, hide };
@@ -136,8 +138,9 @@ const results = (() => {
 
 // The ad beside the game. The stylesheet decides whether the window has room for it and at
 // which width (160 or 300px); a browser that may hold an ad-free token gets none. Each new
-// game gets a new box and key, so a new ad, but at most once a minute, since a game can be
-// cut short; so does a window resized into the other size. The ad never changes on a timer.
+// game (or returning from results) gets a new box and key, so a new ad, but at most once a
+// minute, since a game can be cut short; so does a window resized into the other size. The
+// ad never changes on a timer.
 const playAd = (() => {
 	// The games-play unit: 300×600 in AdSense; the 160×600 box uses it too.
 	const PLAY_AD_SLOT = '7239875855';
@@ -163,14 +166,14 @@ const playAd = (() => {
 		return fresh;
 	}
 
-	function request() {
+	function request(ask = true) {
 		shownSize = size();
 		if (!shownSize) {
-			// The window got too small for the ad: an ad still on its way must not land in the hidden box.
+			// The window got too small for the ad or results hid it: an ad still on its way must not land in the hidden box.
 			if (opened) emptyBox();
 			return;
 		}
-		if (!navigator.onLine) return;
+		if (!ask || !navigator.onLine) return;
 		const box = opened ? emptyBox() : $('playAdBox');
 		box.dataset.adSlot = PLAY_AD_SLOT;
 		box.dataset.adSize = shownSize;
@@ -194,14 +197,14 @@ const playAd = (() => {
 	});
 
 	// The instructions dialog and its backdrop stop 150px short of the ad.
-	function fit() {
+	function fit(afterResults = false) {
 		const current = size();
 		if (current) root.style.setProperty('--play-ad-right', `${Math.round(root.clientWidth - $('playAd').getBoundingClientRect().left + 150)}px`);
 		else root.style.removeProperty('--play-ad-right');
-		if (started && current !== shownSize) request();
+		if (started && current !== shownSize) request(!afterResults || (!document.hidden && Date.now() - requestedAt >= MIN_NEW_GAME_GAP));
 	}
 	// The root resizes with the window and when a scrollbar comes or goes; either can move the ad or change its size.
-	new ResizeObserver(fit).observe(root);
+	new ResizeObserver(() => fit()).observe(root);
 
 	// The script in <head> hides the ad for any browser holding an ad-free token. The loader checks the token, and
 	// a token it rejects brings the ad back. A loader that fails to load keeps it hidden, since no ad could load then either.
@@ -213,7 +216,7 @@ const playAd = (() => {
 		});
 	}
 
-	return { newGame };
+	return { newGame, fit };
 })();
 
 // ---------- board ----------
