@@ -48,6 +48,7 @@ function harness({ onLine = true, storage = {}, cookie = '', adWidth = 0, adFree
 		addEventListener: events.addEventListener.bind(events),
 		ResizeObserver: class { constructor(callback) { layout.resized = callback; } observe() { layout.resized(); } },
 		document: {
+			hidden: false,
 			cookie,
 			documentElement: {
 				get clientWidth() { return layout.clientWidth; },
@@ -549,7 +550,7 @@ test('the privacy links end in a slash', () => {
 });
 
 test('the ad beside the game steps aside while the results screen shows its own ad', async () => {
-	const winRule = /:root:not\(\.ad-free\)\s+\.play-frame:has\(>\s*\.wrap\.is-won\)\s+\.play-ad\s*\{\s*display:\s*none;\s*\}/.exec(css);
+	const winRule = /:root:not\(\.ad-free\)\s+\.wrap\.is-won\s*\+\s*\.play-ad\s*\{\s*display:\s*none;\s*\}/.exec(css);
 	assert.ok(winRule, 'styles.css must hide .play-ad while .wrap.is-won is active');
 	assert.ok(winRule.index > css.indexOf('.play-ad { display: grid'), 'the win-screen hide rule must follow the desktop display rule');
 
@@ -577,9 +578,22 @@ test('the ad beside the game steps aside while the results screen shows its own 
 	assert.ok(h.style.has('--play-ad-right'));
 	assert.deepEqual(h.shown.map(([, key]) => key), ['play/1', 'seed/12']);
 
-	// Once a minute has passed, a new game requests the next play ad.
+	// Winning again and clicking Play again after a minute requests exactly one new play ad.
+	h.results.show('Team 2 wins, 10 to 4!', 'seed/13');
+	await settle();
 	h.clock.now = 60_000;
+	h.results.hide();
 	h.playAd.newGame();
 	await settle();
-	assert.deepEqual(h.shown.map(([, key]) => key), ['play/1', 'seed/12', 'play/2']);
+	assert.deepEqual(h.shown.map(([, key]) => key), ['play/1', 'seed/12', 'seed/13', 'play/2']);
+
+	// Closing results in a hidden tab (e.g. another tab started a new game) does not request a play ad.
+	h.results.show('Team 1 wins, 10 to 8!', 'seed/14');
+	await settle();
+	h.clock.now = 120_000;
+	h.context.document.hidden = true;
+	h.results.hide();
+	await settle();
+	assert.ok(h.style.has('--play-ad-right'));
+	assert.deepEqual(h.shown.map(([, key]) => key), ['play/1', 'seed/12', 'seed/13', 'play/2', 'seed/14']);
 });

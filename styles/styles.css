@@ -351,7 +351,7 @@ svg.dial.locked { cursor: default; }
   .play-ad, .play-ad-box { width: 300px; }
 }
 /* The results screen carries its own ad, so the one beside the game steps aside. */
-:root:not(.ad-free) .play-frame:has(> .wrap.is-won) .play-ad { display: none; }
+:root:not(.ad-free) .wrap.is-won + .play-ad { display: none; }
 
 /* ---------- update banner (service worker) ---------- */
 .update {

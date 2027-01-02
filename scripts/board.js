@@ -138,8 +138,9 @@ const results = (() => {
 
 // The ad beside the game. The stylesheet decides whether the window has room for it and at
 // which width (160 or 300px); a browser that may hold an ad-free token gets none. Each new
-// game gets a new box and key, so a new ad, but at most once a minute, since a game can be
-// cut short; so does a window resized into the other size. The ad never changes on a timer.
+// game (or returning from results) gets a new box and key, so a new ad, but at most once a
+// minute, since a game can be cut short; so does a window resized into the other size. The
+// ad never changes on a timer.
 const playAd = (() => {
 	// The games-play unit: 300×600 in AdSense; the 160×600 box uses it too.
 	const PLAY_AD_SLOT = '7239875855';
@@ -200,7 +201,7 @@ const playAd = (() => {
 		const current = size();
 		if (current) root.style.setProperty('--play-ad-right', `${Math.round(root.clientWidth - $('playAd').getBoundingClientRect().left + 150)}px`);
 		else root.style.removeProperty('--play-ad-right');
-		if (started && current !== shownSize) request(!afterResults || Date.now() - requestedAt >= MIN_NEW_GAME_GAP);
+		if (started && current !== shownSize) request(!afterResults || (!document.hidden && Date.now() - requestedAt >= MIN_NEW_GAME_GAP));
 	}
 	// The root resizes with the window and when a scrollbar comes or goes; either can move the ad or change its size.
 	new ResizeObserver(() => fit()).observe(root);
