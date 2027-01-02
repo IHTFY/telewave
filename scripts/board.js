@@ -610,7 +610,7 @@ const playAd = (() => {
 	});
 	svg.addEventListener('pointercancel', () => { dragging = null; });
 	svg.addEventListener('keydown', e => {
-		if (round.revealed) return;
+		if (round.revealed || e.altKey || e.ctrlKey || e.metaKey) return;
 		const d = { ArrowLeft: -1, ArrowDown: -1, ArrowRight: 1, ArrowUp: 1, PageDown: -10, PageUp: 10, Home: -100, End: 100 }[e.key];
 		if (!d) return;
 		e.preventDefault();
@@ -620,12 +620,20 @@ const playAd = (() => {
 
 	// ---------- hold to peek ----------
 	const peek = $('reveal');
-	const peekOn = e => { e.preventDefault(); animateShade(180); };
-	const peekOff = () => { if (!round.revealed) animateShade(0); };
-	peek.addEventListener('pointerdown', peekOn);
+	let peeking = false;
+	const peekOn = e => { e.preventDefault(); peeking = true; animateShade(180); };
+	const peekOff = () => {
+		if (!peeking) return;
+		peeking = false;
+		if (!round.revealed) animateShade(0);
+	};
+	peek.addEventListener('pointerdown', e => {
+		peekOn(e);
+		try { peek.setPointerCapture?.(e.pointerId); } catch { /* synthetic pointer event */ }
+	});
 	// blur: a key held down when Tab moves focus away sends its release to the next control, not to this one.
 	['pointerup', 'pointerleave', 'pointercancel', 'blur'].forEach(t => peek.addEventListener(t, peekOff));
-	peek.addEventListener('keydown', e => { if ((e.key === ' ' || e.key === 'Enter') && !e.repeat) peekOn(e); });
+	peek.addEventListener('keydown', e => { if (!e.altKey && !e.ctrlKey && !e.metaKey && (e.key === ' ' || e.key === 'Enter') && !e.repeat) peekOn(e); });
 	peek.addEventListener('keyup', e => { if (e.key === ' ' || e.key === 'Enter') peekOff(); });
 	peek.addEventListener('contextmenu', e => e.preventDefault());
 
