@@ -350,6 +350,8 @@ svg.dial.locked { cursor: default; }
 @media (min-width: 1580px) and (min-height: 700px) {
   .play-ad, .play-ad-box { width: 300px; }
 }
+/* The results screen carries its own ad, so the one beside the game steps aside. */
+:root:not(.ad-free) .play-frame:has(> .wrap.is-won) .play-ad { display: none; }
 
 /* ---------- update banner (service worker) ---------- */
 .update {
