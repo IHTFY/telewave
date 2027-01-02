@@ -72,7 +72,8 @@ test('a direct navigation to another same-origin file does not overwrite the cac
 			if (offline) return Promise.reject(new Error('offline'));
 			return Promise.resolve({ ok: true, body: `fetched:${String(req.url)}`, clone() { return { ...this }; } });
 		},
-		setTimeout() {}
+		setTimeout() {},
+		clearTimeout() {}
 	}));
 	const run = req => {
 		/** @type {Promise<{ ok: boolean, body: string }> | undefined} */
@@ -86,4 +87,59 @@ test('a direct navigation to another same-origin file does not overwrite the cac
 	offline = true;
 	const fallback = await run({ url: 'https://frequency.ihtfy.com/', method: 'GET', mode: 'navigate' });
 	assert.equal(fallback.body, '<html>game</html>');
+});
+
+test('navigations under a subpath service worker scope cache and fall back to index.html, and cache.put runs via waitUntil', async () => {
+	const listeners = {};
+	const store = new Map([['index.html', { ok: true, body: '<html>subpath</html>' }]]);
+	let offline = false;
+	let failPut = true;
+	const waitPromises = [];
+	const cache = {
+		put(key, res) {
+			if (failPut) return Promise.reject(new Error('quota'));
+			store.set(typeof key === 'string' ? key : key.url, res);
+			return Promise.resolve();
+		},
+		match(key) {
+			return Promise.resolve(store.get(typeof key === 'string' ? key : key.url));
+		}
+	};
+	const self = {
+		registration: { scope: 'https://preview.ihtfy.com/telewave/' },
+		addEventListener: (name, callback) => { listeners[name] = callback; }
+	};
+	vm.runInContext(readFileSync(join(__dirname, '../sw.js'), 'utf8'), vm.createContext({
+		self, URL, location: new URL('https://preview.ihtfy.com/telewave/sw.js'),
+		caches: { open: () => Promise.resolve(cache) },
+		fetch(req) {
+			if (offline) return Promise.reject(new Error('offline'));
+			return Promise.resolve({ ok: true, body: `fetched:${String(req.url)}`, clone() { return { ...this }; } });
+		},
+		setTimeout() { return 1; },
+		clearTimeout() {}
+	}));
+	const run = req => {
+		/** @type {Promise<{ ok: boolean, body: string }> | undefined} */
+		let response;
+		listeners.fetch({
+			request: req,
+			respondWith: p => { response = p; },
+			waitUntil: p => { waitPromises.push(p); }
+		});
+		if (!response) throw new Error('no response');
+		return response;
+	};
+
+	const onlineRes = await run({ url: 'https://preview.ihtfy.com/telewave/?shuffle=abc&card=2', method: 'GET', mode: 'navigate' });
+	assert.equal(onlineRes.body, 'fetched:https://preview.ihtfy.com/telewave/?shuffle=abc&card=2');
+	assert.equal(waitPromises.length, 1, 'cache.put must be registered with event.waitUntil');
+	await assert.doesNotReject(Promise.all(waitPromises));
+
+	failPut = false;
+	await run({ url: 'https://preview.ihtfy.com/telewave/?shuffle=abc&card=3', method: 'GET', mode: 'navigate' });
+	await Promise.all(waitPromises);
+	offline = true;
+	const fallback = await run({ url: 'https://preview.ihtfy.com/telewave/?shuffle=xyz&card=9', method: 'GET', mode: 'navigate' });
+	assert.equal(fallback.body, 'fetched:https://preview.ihtfy.com/telewave/?shuffle=abc&card=3');
 });
